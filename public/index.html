@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Northwind Products – HTML + OData</title>
+ 
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    h2 { margin-bottom: 10px; font-size: 24px; }
+    button {
+      padding: 10px 18px;
+      cursor: pointer;
+      margin-bottom: 15px;
+      font-size: 16px;
+      border-radius: 4px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    #error {
+      color: red;
+      margin-top: 10px;
+      font-size: 16px;
+    }
+    #loading {
+      font-size: 18px;
+      color: blue;
+      margin: 10px 0;
+      display: none;
+    }
+  </style>
+</head>
+ 
+<body>
+ 
+  <h2>Fetching data from northwind open api to get products data</h2>
+ 
+  <button onclick="loadProducts()">Load Products</button>
+ 
+  <div id="loading">Loading data, please wait...</div>
+  <div id="error"></div>
+ 
+  <table>
+    <thead>
+      <tr>
+        <th>ProductID</th>
+        <th>Product Name</th>
+        <th>SupplierID</th>
+        <th>CategoryID</th>
+        <th>QuantityPerUnit</th>
+        <th>Unit Price</th>
+        <th>Units In Stock</th>
+        <th>Units On Order</th>
+        <th>Reorder Level</th>
+        <th>Discontinued</th>
+      </tr>
+   
+    </thead>
+    <tbody id="product-body">
+      <!-- Data rows inserted here -->
+    </tbody>
+  </table>
+ 
+  <script>
+    const ODATA_URL =
+      "https://services.odata.org/northwind/northwind.svc/Products?$format=json";
+ 
+    async function loadProducts() {
+      const tbody = document.getElementById("product-body");
+      const loading = document.getElementById("loading");
+      const errorDiv = document.getElementById("error");
+ 
+      tbody.innerHTML = "";
+      errorDiv.textContent = "";
+      loading.style.display = "block";
+ 
+      try {
+        console.log("Fetching OData:", ODATA_URL);
+ 
+        const response = await fetch(ODATA_URL);
+ 
+        if (!response.ok) {
+          throw new Error("HTTP Error: " + response.status);
+        }
+ 
+        const json = await response.json();
+        console.log("RAW RESPONSE:", json);
+ 
+        // ✅ Handle both OData response shapes:
+        // 1) { d: { results: [...] } }  (OData v2)
+        // 2) { value: [...] }           (OData v4 style)
+        let products = [];
+ 
+        if (json.d && Array.isArray(json.d.results)) {
+          products = json.d.results;
+        } else if (Array.isArray(json.value)) {
+          products = json.value;
+        } else {
+          console.warn("Unexpected JSON structure");
+          console.log(json);
+        }
+ 
+        console.log("Total rows:", products.length);
+ 
+        if (!products.length) {
+          errorDiv.textContent = "No products returned from service.";
+          return;
+        }
+ 
+        // Fill table rows
+        products.forEach((p) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${p.ProductID}</td>
+            <td>${p.ProductName}</td>
+            <td>${p.SupplierID}</td>
+            <td>${p.CategoryID}</td>
+            <td>${p.QuantityPerUnit}</td>
+            <td>${p.UnitPrice}</td>
+            <td>${p.UnitsInStock}</td>
+            <td>${p.UnitsOnOrder}</td>
+            <td>${p.ReorderLevel}</td>
+            <td>${p.Discontinued}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+ 
+      } catch (err) {
+        console.error("Load error:", err);
+        errorDiv.textContent = "Error loading data. Try again later.";
+      } finally {
+        loading.style.display = "none";
+      }
+    }
+  </script>
+ 
+</body>
+</html>
+ 
+ 
+ 
